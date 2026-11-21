@@ -4,6 +4,7 @@ import { type CitySearch, cityIndex } from "@/modules/trips/data/city-index";
 import { DrizzleInvitesRepository } from "@/modules/trips/data/drizzle-invites-repository";
 import { DrizzleMembersRepository } from "@/modules/trips/data/drizzle-members-repository";
 import { DrizzleTripsRepository } from "@/modules/trips/data/drizzle-trips-repository";
+import type { CityRef } from "@/modules/trips/domain/trip";
 import type { CreateTripCommand } from "@/modules/trips/service/create-trip";
 import { createTrip as createTripUseCase } from "@/modules/trips/service/create-trip";
 import type { DeleteTripCommand } from "@/modules/trips/service/delete-trip";
@@ -32,7 +33,7 @@ import { resetInvite as resetInviteUseCase } from "@/modules/trips/service/reset
 import { toTripDto } from "@/modules/trips/service/schemas";
 import type { UpdateTripCommand } from "@/modules/trips/service/update-trip";
 import { updateTrip as updateTripUseCase } from "@/modules/trips/service/update-trip";
-import type { Locale } from "@/shared/i18n/routing";
+import { type Locale, routing } from "@/shared/i18n/routing";
 
 export type { RouteViolation } from "@/modules/trips/domain/route";
 export type { TripsMessages } from "@/modules/trips/messages/load";
@@ -129,6 +130,13 @@ export async function getTripContext({
     return null;
   }
   const dto = toTripDto(trip, (city) => deps.cities.localizeName(city, locale));
+  // Every locale's name, so a transfer entered in one language still matches in another.
+  const gapCity = (city: CityRef) => ({
+    name: deps.cities.localizeName(city, locale),
+    code: city.code,
+    tz: deps.cities.timeZoneOf(city.cityId),
+    aliases: routing.locales.map((other) => deps.cities.localizeName(city, other)),
+  });
 
   return {
     name: dto.name,
@@ -139,13 +147,9 @@ export async function getTripContext({
     stops: dto.legs.map((leg) => ({ city: leg.to.name, from: leg.from.name, date: leg.date })),
     /** The route with each city's time zone: where transfers sit (feature 015). */
     route: {
-      legs: dto.legs.map((leg) => ({
-        from: {
-          name: leg.from.name,
-          code: leg.from.code,
-          tz: deps.cities.timeZoneOf(leg.from.cityId),
-        },
-        to: { name: leg.to.name, code: leg.to.code, tz: deps.cities.timeZoneOf(leg.to.cityId) },
+      legs: trip.legs.map((leg) => ({
+        from: gapCity(leg.from),
+        to: gapCity(leg.to),
         date: leg.date,
       })),
     },

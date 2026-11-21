@@ -1,6 +1,22 @@
 // Route gaps (feature 015 plan "Contracts"). Pure: no I/O, no clock.
 
-export type GapCity = { name: string; code: string; tz: string | null };
+export type GapCity = {
+  name: string;
+  code: string;
+  tz: string | null;
+  /** The city's name in every locale; a transfer entered in any of them matches. */
+  aliases?: string[];
+};
+
+function plain(name: string): string {
+  return name.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().trim();
+}
+
+/** True when `name` is the city's name in any locale (accents and case ignored). */
+export function namesCity(name: string, city: GapCity): boolean {
+  const wanted = plain(name);
+  return [city.name, ...(city.aliases ?? [])].some((alias) => plain(alias) === wanted);
+}
 
 export type RouteLeg = { from: GapCity; to: GapCity; date: string | null };
 export type Route = { legs: RouteLeg[] };

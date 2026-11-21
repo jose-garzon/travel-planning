@@ -185,6 +185,14 @@ describe("routeChanged", () => {
     expect(routeChanged(transfer({ from: "Cartagena", to: "Santa Marta" }), gap())).toBe(false);
   });
 
+  it("is false when the transfer names the cities in another locale", () => {
+    const localized = gap({
+      from: { name: "Londres", code: "LON", tz: null, aliases: ["London", "Londres"] },
+      to: { name: "París", code: "PAR", tz: null, aliases: ["Paris", "París"] },
+    });
+    expect(routeChanged(transfer({ from: "London", to: "Paris" }), localized)).toBe(false);
+  });
+
   it("ignores case and accents", () => {
     expect(routeChanged(transfer({ from: "CARTAGENA", to: "santa marta" }), gap())).toBe(false);
     expect(

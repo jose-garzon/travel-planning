@@ -1,5 +1,5 @@
 // Transfer rules (feature 015 plan "Domain"). Pure: no I/O, no clock.
-import type { Gap } from "@/modules/transfers/domain/gaps";
+import { type Gap, namesCity } from "@/modules/transfers/domain/gaps";
 
 export const TRANSFER_MODES = ["flight", "train", "bus", "ferry", "car", "other"] as const;
 export type TransferMode = (typeof TRANSFER_MODES)[number];
@@ -141,10 +141,6 @@ export function outsideWindow(transfer: Transfer, gap: Gap | undefined): boolean
   return (from !== null && transfer.departDate < from) || (to !== null && transfer.departDate > to);
 }
 
-function plain(name: string): string {
-  return name.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().trim();
-}
-
 /**
  * True when the gap is gone or its cities no longer match what was entered.
  * An outbound transfer may leave from anywhere and a return may end anywhere,
@@ -154,8 +150,8 @@ export function routeChanged(transfer: Transfer, gap: Gap | undefined): boolean 
   if (gap === undefined) {
     return true;
   }
-  const fromChanged = gap.from !== null && plain(transfer.from) !== plain(gap.from.name);
-  const toChanged = gap.to !== null && plain(transfer.to) !== plain(gap.to.name);
+  const fromChanged = gap.from !== null && !namesCity(transfer.from, gap.from);
+  const toChanged = gap.to !== null && !namesCity(transfer.to, gap.to);
   if (gap.kind === "outbound") {
     return toChanged;
   }

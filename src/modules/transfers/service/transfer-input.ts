@@ -1,11 +1,7 @@
-import type { Gap, GapCity } from "@/modules/transfers/domain/gaps";
-
-function plain(name: string): string {
-  return name.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().trim();
-}
+import { type Gap, type GapCity, namesCity } from "@/modules/transfers/domain/gaps";
 
 function zoneOf(name: string, city: GapCity | null): string | null {
-  return city?.tz != null && plain(name) === plain(city.name) ? city.tz : null;
+  return city?.tz != null && namesCity(name, city) ? city.tz : null;
 }
 
 /** Fills a missing zone from the gap's city when the transfer names it (agent proposals carry none). */
